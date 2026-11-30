@@ -48,6 +48,13 @@ def test_no_shipped_config_sets_the_switch():
         target = root / rel
         files = [target] if target.is_file() else [p for p in target.rglob('*') if p.is_file() and p.stat().st_size < 2_000_000] if target.exists() else []
         for f in files:
+            # Ignore unchanged copies of the backend source.
+            source = root / 'backend/api/v1/speech_recognition.py'
+            if (
+                f.name == source.name
+                and f.read_bytes() == source.read_bytes()
+            ):
+                continue
             assert sr.QA_FAIL_MODEL_DOWNLOAD_ENV not in f.read_text(encoding='utf-8', errors='ignore'), f
 
 

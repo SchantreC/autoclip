@@ -215,6 +215,7 @@ class RunRequest:
     name: Optional[str] = None
     category: str = "default"
     min_score: Optional[float] = None
+    reels_mode: bool = False
     whisper_model: str = "base"
     register_db: bool = True
     project_id: str = field(default_factory=lambda: str(uuid.uuid4()))
@@ -381,7 +382,7 @@ def run_pipeline(req: RunRequest, video_in_raw: Path, on_progress: Optional[Prog
         add_progress_listener(listener)
     try:
         adapter = SimplePipelineAdapter(req.project_id, task_id=f"cli-{req.project_id[:8]}")
-        result = asyncio.run(adapter.process_project_sync(str(video_in_raw), srt_arg))
+        result = asyncio.run(adapter.process_project_sync(str(video_in_raw), srt_arg, reels_mode=req.reels_mode))
     finally:
         if listener:
             remove_progress_listener(listener)

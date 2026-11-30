@@ -119,8 +119,30 @@ def profile_for(total_sec: float) -> DurationProfile:
     )
 
 
-def profile_from_srt(srt_entries: Sequence[Dict[str, Any]]) -> DurationProfile:
+def profile_for_reels(total_sec: float) -> DurationProfile:
+    """Duration settings for Instagram and Facebook Reels."""
+    total_sec = max(0.0, float(total_sec))
+    return DurationProfile(
+        tier="reels",
+        total_sec=total_sec,
+        min_clip_sec=15,
+        target_clip_sec=(30, 60),
+        max_clip_sec=60,
+        topics_hint=(3, 5),
+        min_keep=3,
+        max_clips=5,
+    )
+
+
+def profile_from_srt(
+    srt_entries: Sequence[Dict[str, Any]],
+    reels_mode: bool = False,
+) -> DurationProfile:
     total = to_seconds(srt_entries[-1]["end_time"]) if srt_entries else 0.0
+
+    if reels_mode:
+        return profile_for_reels(total)
+
     return profile_for(total)
 
 

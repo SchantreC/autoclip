@@ -24,7 +24,8 @@ logger = failure_logger(__name__)
 class OutlineExtractor:
     """大纲提取器（重构版）"""
     
-    def __init__(self, metadata_dir: Path = None, prompt_files: Dict = None):
+    def __init__(self, metadata_dir: Path = None, prompt_files: Dict = None, reels_mode: bool = False):
+        self.reels_mode = reels_mode
         self.llm_client = LLMClient()
         self.text_processor = TextProcessor()
         
@@ -71,8 +72,12 @@ class OutlineExtractor:
             raise PipelineFailure("SUBTITLE", "字幕文件为空，没有可分析的文本。", HINT_SUBTITLE)
             
         # 1.5 时长画像：短视频不能套播客参数（#59）。写盘给 step2 / step3 复用
-        from .quality import profile_from_srt, save_profile
-        profile = profile_from_srt(srt_data)
+        from .quality import profile_from_srt, profile_for_reels, save_profile
+        profile = (
+            profile_for_reels(srt_data[-1]["end_time"])
+            if getattr(self, 'reels_mode', False)
+            else profile_from_srt(srt_data)
+        )
         save_profile(profile, self.metadata_dir)
         outline_prompt = self.outline_prompt + profile.prompt_hint()
         logger.info(f"时长画像: {profile.tier}，总时长 {profile.total_sec:.0f}s，建议话题数 {profile.topics_hint}")
@@ -319,14 +324,14 @@ class OutlineExtractor:
         with open(input_path, 'r', encoding='utf-8') as f:
             return json.load(f)
 
-def run_step1_outline(srt_path: Path, metadata_dir: Path = None, output_path: Optional[Path] = None, prompt_files: Dict = None) -> List[Dict]:
+def run_step1_outline(srt_path: Path, metadata_dir: Path = None, output_path: Optional[Path] = None, prompt_files: Dict = None, reels_mode: bool = False) -> List[Dict]:
     """
     运行Step 1: 大纲提取
     """
     if metadata_dir is None:
         metadata_dir = METADATA_DIR
         
-    extractor = OutlineExtractor(metadata_dir, prompt_files)
+    extractor = OutlineExtractor(metadata_dir, prompt_files, reels_mode=reels_mode)
     outlines = extractor.extract_outline(srt_path)
     
     if output_path is None:

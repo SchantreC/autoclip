@@ -334,6 +334,7 @@ class ImportOptions(BaseModel):
     instruction: str = Field(default='', max_length=1000)
     platforms: list[str] = Field(default_factory=lambda: ['douyin'], min_length=1, max_length=8)
     auto_start: bool = False
+    processing_mode: Literal['normal', 'reels'] = 'normal'
     portrait_style: Literal['auto', 'interview', 'podcast'] = 'auto'
     html_template: Literal['editorial', 'street', 'news', 'cinema', 'classic'] | None = None
     recommended_template: Literal['editorial', 'street', 'classic'] | None = None

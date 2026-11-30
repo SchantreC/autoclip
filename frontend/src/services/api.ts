@@ -413,8 +413,8 @@ export const projectApi = {
   },
 
   // 开始处理项目
-  startProcessing: async (id: string): Promise<void> => {
-    await observeOperation('processing', { project_id: id, action: 'start' }, () => api.post(`/projects/${id}/process`),
+  startProcessing: async (id: string, reelsMode: boolean = false): Promise<void> => {
+    await observeOperation('processing', { project_id: id, action: 'start' }, () => api.post(`/projects/${id}/process`, { reels_mode: reelsMode }),
       (_result, startedAt) => workflow.watch('project', id, undefined, startedAt))
   },
 

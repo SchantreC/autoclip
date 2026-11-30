@@ -1444,8 +1444,30 @@ def _fail_generation(project_id, error, started, skipped, attempt_id=None, run_i
         mark_project(project_id, 'failed')
 
 
+def _eligible_reels_drafts(drafts, min_seconds=15):
+    """Keep drafts long enough for custom Reels processing."""
+    return [
+        draft for draft in drafts
+        if _draft_duration(draft) >= min_seconds
+    ]
+
+
+def _select_reels_drafts(drafts, limit=5):
+    """Prefer drafts of at least 30 seconds, then rank by score."""
+    return sorted(
+        drafts,
+        key=lambda draft: (
+            _draft_duration(draft) >= 30,
+            float(draft.get(SCORE_KEY) or 0),
+        ),
+        reverse=True,
+    )[:limit]
+
+
 def _initial_derive(project_id, plan, video, generation, platforms, branding, skipped):
     """The first generation's derive step: content drafts -> platform variants (unchanged loop)."""
+    processing_mode = (plan.get('overrides') or {}).get('processing_mode', 'normal')
+    reels_mode = processing_mode == 'reels'
     from backend.services.platform_strategy import long_form_minimum, platform_strategy
     min_sec, _label = long_form_minimum(platforms)
     duration = _known_source_duration(video) if min_sec else None
@@ -1461,6 +1483,12 @@ def _initial_derive(project_id, plan, video, generation, platforms, branding, sk
         base_drafts, events, coverage = produced, [], None
     if min_sec and duration is not None:
         base_drafts = _ensure_long_coverage(base_drafts, duration, min_sec)
+    reels_selected_ids = set()
+    if reels_mode and 'instagram_reels' in platforms:
+        eligible_reels = _eligible_reels_drafts(base_drafts, min_seconds=15)
+        selected_reels = _select_reels_drafts(eligible_reels, limit=5)
+        reels_selected_ids = {draft['id'] for draft in selected_reels}
+
     variants = []
     derived_drafts = []
     burned = _source_has_burned_subtitles(project_id, video)
@@ -1486,11 +1514,21 @@ def _initial_derive(project_id, plan, video, generation, platforms, branding, sk
         base = {key: item for key, item in base.items() if key not in (SCORE_KEY, LONG_ONLY_KEY)}
         for strategy_id in platforms:
             strategy = platform_strategy(strategy_id)
+            if reels_mode and strategy_id == 'instagram_reels':
+                if source_id not in reels_selected_ids:
+                    continue
             if long_only and strategy.duration_policy != 'long':
                 continue
             if not _eligible_for_platform(base, strategy):
                 continue
+            if reels_mode and strategy_id == 'instagram_reels':
+                from dataclasses import replace
+                strategy = replace(strategy, max_duration_sec=60)
             value, trimmed = _fit_platform_limit(project_id, {**base, 'id': uuid.uuid4().hex, 'revision': 1}, strategy)
+            if reels_mode and strategy_id == 'instagram_reels':
+                final_duration = _draft_duration(value)
+                if not 15 <= final_duration <= 60:
+                    continue
             now = source_id in automatic[strategy_id]
             use_html = bool(chosen) and now and strategy.aspect == 'portrait' and source_id in html_ids
             rank_fallback = bool(chosen) and now and strategy.aspect == 'portrait' and source_id not in html_ids

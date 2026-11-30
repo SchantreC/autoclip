@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .quality import DurationProfile, profile_from_srt, refine_timeline, save_profile, save_report, select_clips, to_seconds, to_srt_time
+from .quality import DurationProfile, profile_for_reels, profile_from_srt, refine_timeline, save_profile, save_report, select_clips, to_seconds, to_srt_time
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +134,10 @@ def _parse(raw: Any, first: int, last: int, rows, profile: DurationProfile) -> l
         if not (isinstance(start, int) and isinstance(end, int)) or not first <= start <= end <= last or not title:
             continue
         length = rows[end]['end'] - rows[start]['start']
-        if length < profile.min_clip_sec * 0.5 or length > profile.max_clip_sec * 1.5:
+        if profile.tier == "reels":
+            if not profile.min_clip_sec <= length <= profile.max_clip_sec:
+                continue
+        elif length < profile.min_clip_sec * 0.5 or length > profile.max_clip_sec * 1.5:
             continue  # refine_timeline adjusts lengths near the limits; far off means the model misread
         try:
             score = max(0.0, min(1.0, float(item.get('score'))))
@@ -183,7 +186,7 @@ def _platform_rule(platform_min_sec: float | None, platform_min_label: str) -> s
 
 def find_clips(srt_entries: list[dict[str, Any]], call, *, threshold: float, metadata_dir: Path | None = None,
                window: WindowSize | None = None, platform_min_sec: float | None = None,
-               platform_min_label: str = '') -> list[dict[str, Any]]:
+               platform_min_label: str = '', reels_mode: bool = False) -> list[dict[str, Any]]:
     """Titled clips (legacy `step4_titles.json` shape) from one pass over the transcript.
 
     `window` defaults to `window_size()` (smaller windows for local models)."""
@@ -192,7 +195,11 @@ def find_clips(srt_entries: list[dict[str, Any]], call, *, threshold: float, met
             for e in srt_entries if str(e.get('text') or '').strip()]
     if not rows:
         raise ClipFinderError('字幕为空')
-    profile = short_video_profile(profile_from_srt(srt_entries))
+    profile = (
+        profile_from_srt(srt_entries, reels_mode=True)
+        if reels_mode
+        else short_video_profile(profile_from_srt(srt_entries))
+    )
     total = max(rows[-1]['end'] - rows[0]['start'], 1.0)
     window = window or window_size()
     spans = windows(rows, window)

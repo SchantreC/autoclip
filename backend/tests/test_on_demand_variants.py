@@ -383,3 +383,91 @@ def test_stale_failed_retry_preserves_a_concurrent_claim(tmp_path, monkeypatch, 
     assert saved['output_variants'][0]['status'] == claimed_status
     assert saved['output_variants'][0]['render_job_id'] == 'other-job'
     assert not dispatched
+
+
+def test_custom_reels_filters_short_drafts():
+    drafts = [
+        {'id': 'short', 'scenes': [{'start': 0, 'end': 10}]},
+        {'id': 'minimum', 'scenes': [{'start': 0, 'end': 15}]},
+        {'id': 'multi', 'scenes': [
+            {'start': 0, 'end': 12},
+            {'start': 20, 'end': 38},
+        ]},
+    ]
+
+    eligible = jobs._eligible_reels_drafts(drafts)
+
+    assert [draft['id'] for draft in eligible] == ['minimum', 'multi']
+
+
+def test_custom_reels_selects_five_highest_scoring_drafts():
+    drafts = [
+        {
+            'id': f'clip-{i}',
+            'scenes': [{'start': 0, 'end': 30}],
+            jobs.SCORE_KEY: float(i),
+        }
+        for i in range(8)
+    ]
+
+    selected = jobs._select_reels_drafts(drafts, limit=5)
+
+    assert len(selected) == 5
+    assert [draft['id'] for draft in selected] == [
+        'clip-7', 'clip-6', 'clip-5', 'clip-4', 'clip-3'
+    ]
+
+
+def test_custom_reels_trims_to_60_seconds(monkeypatch):
+    from dataclasses import replace
+    from backend.services.platform_strategy import platform_strategy
+    from backend.services.studio import jobs
+
+    # No subtitle boundaries: use an exact cut.
+    from backend.services import publish_export
+    monkeypatch.setattr(publish_export, "_load_srt_entries", lambda _pid: [])
+
+    original = platform_strategy('instagram_reels')
+    custom = replace(original, max_duration_sec=60)
+
+    draft = {
+        'id': 'reels-test',
+        'revision': 1,
+        'scenes': [
+            {'id': 'scene-1', 'start': 0.0, 'end': 90.0}
+        ],
+    }
+
+    trimmed, limit = jobs._fit_platform_limit('test-project', draft, custom)
+
+    assert limit == 60
+    assert jobs._draft_duration(trimmed) == 60
+    assert jobs._draft_duration(draft) == 90
+    assert platform_strategy('instagram_reels').max_duration_sec is None
+
+
+def test_custom_reels_prefers_30_to_60_seconds():
+    drafts = [
+        {
+            'id': 'short-high-score',
+            'scenes': [{'start': 0, 'end': 20}],
+            jobs.SCORE_KEY: 0.99,
+        },
+        {
+            'id': 'preferred',
+            'scenes': [{'start': 0, 'end': 45}],
+            jobs.SCORE_KEY: 0.70,
+        },
+        {
+            'id': 'long-trimmable',
+            'scenes': [{'start': 0, 'end': 90}],
+            jobs.SCORE_KEY: 0.80,
+        },
+    ]
+
+    selected = jobs._select_reels_drafts(drafts, limit=2)
+
+    assert [draft['id'] for draft in selected] == [
+        'long-trimmable',
+        'preferred',
+    ]

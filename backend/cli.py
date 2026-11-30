@@ -169,6 +169,7 @@ def _cmd_run_body(args, outcome, configure_llm, prepare_project, run_pipeline, s
         name=args.name,
         category=args.category,
         min_score=args.min_score,
+        reels_mode=getattr(args, 'reels', False),
         register_db=not args.no_db,
     )
     try:
@@ -628,6 +629,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--category", default="default",
                    choices=["default", "knowledge", "business", "opinion", "experience", "speech", "content_review", "entertainment"],
                    help="内容类型，影响提示词")
+    r.add_argument("--reels", action="store_true", help="Generate Instagram/Facebook Reels (15–60 seconds, maximum 5 clips)")
     r.add_argument("--min-score", type=float, help="最低评分阈值 0–1（默认 0.7；切片为 0 时调低）")
     r.add_argument("--copy", action="store_true", help="把视频复制进项目目录（默认硬链接，不占双份空间）")
     r.add_argument("--no-db", action="store_true", help="不写 SQLite（桌面应用里就看不到这个项目）")

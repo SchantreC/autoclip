@@ -362,7 +362,7 @@ class SimplePipelineAdapter:
             f"没有可用的 LLM 提供商（当前选择：{name} · {model}），缺少 API Key 或本地服务地址。",
         )
 
-    def _find_clips_in_one_pass(self, srt_path: Path, metadata_dir: Path, platform_min_sec=None, platform_min_label=''):
+    def _find_clips_in_one_pass(self, srt_path: Path, metadata_dir: Path, platform_min_sec=None, platform_min_label='', reels_mode=False):
         """Titled clips from one model pass over the whole transcript, or None to use the legacy steps."""
         from backend.pipeline.clip_finder import find_clips
         from backend.pipeline.step3_scoring import resolve_min_score_threshold
@@ -374,7 +374,7 @@ class SimplePipelineAdapter:
             entries = TextProcessor.parse_srt(Path(srt_path))
             with llm_usage.timed("clip_finder"):
                 return find_clips(entries, text_json, threshold=resolve_min_score_threshold(), metadata_dir=metadata_dir,
-                                  platform_min_sec=platform_min_sec, platform_min_label=platform_min_label)
+                                  platform_min_sec=platform_min_sec, platform_min_label=platform_min_label, reels_mode=reels_mode)
         except ProjectDeleted:
             raise
         except Exception as error:  # noqa: BLE001 - the legacy steps still work with any model
@@ -383,7 +383,7 @@ class SimplePipelineAdapter:
 
     async def process_project_sync(self, input_video_path: str, input_srt_path: str, clips_only: bool = False,
                                    platform_min_sec: float | None = None, platform_min_label: str = '',
-                                   *, resume: bool = True, fresh: bool = False) -> Dict[str, Any]:
+                                   *, resume: bool = True, fresh: bool = False, reels_mode: bool = False) -> Dict[str, Any]:
         """
         同步处理项目 - 使用简化的进度系统
         
@@ -527,7 +527,7 @@ class SimplePipelineAdapter:
                 # Model changed or no reusable steps: re-run one-pass (still skip transcription).
                 if start_step != 'done' or not reuse_steps:
                     titled_clips = self._find_clips_in_one_pass(
-                        srt_path, metadata_dir, platform_min_sec, platform_min_label)
+                        srt_path, metadata_dir, platform_min_sec, platform_min_label, reels_mode)
             if titled_clips is not None and start_step == 'done':
                 pass  # already set outlines/timeline/scored above when reused
             elif titled_clips is not None:
@@ -543,7 +543,7 @@ class SimplePipelineAdapter:
                 else:
                     logger.info("执行Step 1: 大纲提取")
                     llm_usage.set_stage("outline")
-                    outlines = run_step1_outline(srt_path, metadata_dir=metadata_dir, prompt_files=prompt_files)
+                    outlines = run_step1_outline(srt_path, metadata_dir=metadata_dir, prompt_files=prompt_files, reels_mode=reels_mode)
                     pipeline_resume.write_stamp(metadata_dir, video=video_path, prompt_files=prompt_files)
                 emit_progress(self.project_id, "SUBTITLE", "字幕处理完成", subpercent=100)  # never behind the transcription band
             

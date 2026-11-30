@@ -5,7 +5,7 @@
 import logging
 from typing import List, Optional
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, Body
 from sqlalchemy.orm import Session
 from backend.core.database import get_db
 from backend.services.project_service import ProjectService
@@ -442,6 +442,7 @@ async def sync_project_data(
 @router.post("/{project_id}/process")
 async def start_processing(
     project_id: str,
+    reels_mode: bool = Body(False, embed=True),
     project_service: ProjectService = Depends(get_project_service),
     processing_service: ProcessingService = Depends(get_processing_service),
     websocket_service: WebSocketNotificationService = Depends(get_websocket_service)
@@ -505,7 +506,8 @@ async def start_processing(
         celery_task = process_video_pipeline.delay(
             project_id=project_id,
             input_video_path=str(video_path),
-            input_srt_path=str(srt_path) if srt_path else None
+            input_srt_path=str(srt_path) if srt_path else None,
+            reels_mode=reels_mode
         )
         
         # 创建处理任务记录

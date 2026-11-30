@@ -71,6 +71,7 @@ def process_video_pipeline(
     clips_only: bool = False,
     platform_min_sec: Optional[float] = None,
     platform_min_label: str = '',
+    reels_mode: bool = False,
     resume: bool = True,
     fresh: bool = False,
 ) -> Dict[str, Any]:
@@ -138,7 +139,7 @@ def process_video_pipeline(
             # Forward optional kwargs only when the adapter accepts them. Test stand-ins
             # that predate resume/fresh/platform_min keep their original signature.
             import inspect
-            call = {'clips_only': clips_only, 'resume': resume, 'fresh': fresh}
+            call = {'clips_only': clips_only, 'resume': resume, 'fresh': fresh, 'reels_mode': reels_mode}
             if platform_min_sec:
                 call['platform_min_sec'] = platform_min_sec
                 call['platform_min_label'] = platform_min_label

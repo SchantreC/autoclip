@@ -57,6 +57,7 @@ const ProjectDetailPage: React.FC = () => {
     trackExperience('example_project_viewed', { ...workflow.context(id), material_origin: 'sample' })
   }, [exampleVisible, id])
   const [statusLoading, setStatusLoading] = useState(false)
+  const [reelsMode, setReelsMode] = useState(false)
   const [showCreateCollection, setShowCreateCollection] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [showCollectionDetail, setShowCollectionDetail] = useState(false)
@@ -150,7 +151,7 @@ const ProjectDetailPage: React.FC = () => {
   const handleStartProcessing = async () => {
     if (!id) return
     try {
-      await projectApi.startProcessing(id)
+      await projectApi.startProcessing(id, reelsMode)
       message.success(t("开始处理"))
       loadProcessingStatus()
     } catch (err) {
@@ -362,8 +363,21 @@ const ProjectDetailPage: React.FC = () => {
             <Btn onClick={() => navigate(`/project/${currentProject.id}/publish`)}>{t("发布")}</Btn>
           )}
           {!isVisual && currentProject.status === 'pending' && (
-            <Btn variant="cta" onClick={() => { trackLegacyEntry({ legacy_action: 'start_processing' }, flagAssigned('hide_legacy_entrypoints')); void handleStartProcessing() }} loading={statusLoading}>{t("开始处理")}</Btn>
-          )}
+          <>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span>Video mode:</span>
+            <select
+              value={reelsMode ? 'reels' : 'normal'}
+              onChange={e => setReelsMode(e.target.value === 'reels')}
+              aria-label="Video processing mode"
+            >
+              <option value="normal">Normal</option>
+              <option value="reels">Reels (15–60 seconds, up to 5 clips)</option>
+            </select>
+          </label>
+          <Btn variant="cta" onClick={() => { trackLegacyEntry({ legacy_action: 'start_processing' }, flagAssigned('hide_legacy_entrypoints')); void handleStartProcessing() }} loading={statusLoading}>{t("开始处理")}</Btn>
+            </>
+        )}
           {!isVisual && isFailed && (
             <div style={{ display: 'flex', gap: 8, flex: '0 0 auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               <Btn onClick={() => setFeedbackOpen(true)}>{t("反馈问题")}</Btn>
