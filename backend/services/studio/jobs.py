@@ -1506,7 +1506,7 @@ def _initial_derive(project_id, plan, video, generation, platforms, branding, sk
     _record_long_skips(platforms, base_drafts, skipped)
     from backend.services.studio.template_choice import html_candidate_ids, selected_template
     chosen = selected_template(generation)
-    html_ids = html_candidate_ids(base_drafts) if chosen else set()
+    html_ids = {draft['id'] for draft in base_drafts if draft.get('id')} if chosen else set()
     planned = []
     for base in base_drafts:
         source_id = base['id']

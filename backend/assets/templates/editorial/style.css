@@ -116,13 +116,15 @@ html, body {
 }
 #en {
   margin-top: 14px;
-  font-family: "Instrument Serif", serif;
-  font-style: italic;
-  font-weight: 400;
-  font-size: 36px;
-  line-height: 1.25;
-  white-space: nowrap;
-  letter-spacing: .2px;
+  font-family: "Inter Tight", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 48px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.2px;
+  text-shadow: 0 2px 6px rgba(0,0,0,.85);
 }
 #en .w { color: rgba(244,239,230,.42); }
 #en .w.past { color: rgba(244,239,230,.9); }
@@ -180,4 +182,123 @@ html, body {
   font-style: italic;
   font-size: 72px;
   line-height: 1;
+}
+
+/* Custom Reels layout */
+#hook {
+  top: 220px;
+  left: 80px;
+  right: 120px;
+  text-align: center;
+}
+
+#hook .kick {
+  font-family: "Inter Tight", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 56px;
+  right: 0;
+}
+
+#hook .ln {
+  font-family: "Inter Tight", sans-serif;
+  font-weight: 500;
+  text-shadow: 0 3px 8px rgba(0,0,0,.85);
+}
+
+#hook .trk {
+  display: none;
+}
+
+#cap {
+  top: 1320px;
+  left: 80px;
+  right: 120px;
+  text-align: center;
+}
+
+#en {
+  font-size: 60px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* Custom Reels subtitle improvements */
+#en {
+  color: #FFFFFF;
+  -webkit-text-stroke: 2px #000000;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 6px rgba(0,0,0,.9);
+}
+
+#en .w,
+#en .w.past {
+  color: #FFFFFF;
+  text-decoration: none;
+  background: none;
+}
+
+#en .w.now {
+  color: #FFD600;
+  text-decoration: none;
+  background: none;
+}
+
+#zh .p,
+#zh .p.now,
+#zh .p.acc {
+  background: none;
+  text-decoration: none;
+}
+
+/* Clean Reels footer */
+#folio,
+#brand,
+#prog {
+  display: none !important;
+}
+
+/* Reels safe-area spacing */
+#cap {
+  top: 1250px;
+  left: 100px;
+  right: 140px;
+}
+
+#en {
+  margin-top: 8px;
+  line-height: 1.15;
+  letter-spacing: 0.3px;
+}
+
+/* V4 subtitle improvements */
+#en {
+  font-size: 80px;
+  font-weight: 700;
+  line-height: 1.12;
+  -webkit-text-stroke: 3px #000000;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 8px rgba(0,0,0,.95);
+}
+
+#en .w.now {
+  color: #FFD600;
+  font-weight: 700;
+}
+
+/* V4 headline improvements */
+#hook .ln {
+  font-weight: 700;
+  line-height: 1.08;
+  color: #FFFFFF;
+  -webkit-text-stroke: 2px #000000;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 8px rgba(0,0,0,.95);
+}
+
+#hook .ln.acc {
+  color: #FFD600;
+  background: none;
+  padding-bottom: 0;
+  margin: 0 auto;
 }

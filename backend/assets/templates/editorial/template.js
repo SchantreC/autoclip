@@ -215,7 +215,7 @@
 
   function fitHook() {
     var nodes = (document.getElementById("h-l").children) || [];
-    for (var n = 0; n < nodes.length; n++) fit(nodes[n], 96, 60, 4, 960, '900 96px "Noto Serif SC"');
+    for (var n = 0; n < nodes.length; n++) fit(nodes[n], 96, 48, 4, 880, '700 96px "Inter Tight"');
   }
 
   window.renderFrame = function (t) {
@@ -235,7 +235,10 @@
       en.innerHTML = enHtml(moment, t);
       fit(zh, 52, 40, 2, 960, '500 52px "Noto Sans CJK SC"');
       pop = popAt(moment, t);
-      fit(en, 36, 24, 2, 960, 'italic 36px "Instrument Serif"');
+      en.style.fontSize = "80px";
+    while (en.scrollHeight > 180 && parseInt(en.style.fontSize) > 48) {
+      en.style.fontSize = (parseInt(en.style.fontSize) - 2) + "px";
+    }
     } else {
       zh.innerHTML = "";
       en.innerHTML = "";
