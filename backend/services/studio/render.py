@@ -255,10 +255,41 @@ def _encode_draft(
         from backend.services.studio.templates.registry import TemplateRegistryError, get
         try:
             overlay_grade = get(html_template).base.grade or ''
+            # V8: Automatic intelligent headline positioning
+            smart_headline_top = 220
+
+            if html_template == "editorial":
+                try:
+                    from backend.services.studio.vision_ocr import (
+                        analyze_draft_headline,
+                    )
+
+                    smart_headline_top = analyze_draft_headline(
+                        get_ffmpeg_path(),
+                        video,
+                        draft,
+                        w,
+                        h,
+                    )
+
+                except (
+                    project_cancellation.ProjectDeleted,
+                    project_cancellation.JobStopped,
+                    project_cancellation.ServiceRestarted,
+                ):
+                    raise
+
+                except Exception as error:
+                    logger.warning(
+                        "V8 headline analysis failed: %s",
+                        error,
+                    )
+
             overlay_job = packaging_html.prepare_overlay(
                 project_id, html_template, draft.packaging,
                 sum(audio.scene_duration(scene) for scene in draft.scenes),
                 features=features, safe_area=safe_area, scenes=draft.scenes,
+                smart_headline_top=smart_headline_top,
             )
         except (project_cancellation.ProjectDeleted, project_cancellation.JobStopped):
             raise

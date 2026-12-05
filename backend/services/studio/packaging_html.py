@@ -567,7 +567,7 @@ def load_project_transcript(project_id: str):
         return None
 
 
-def prepare_overlay(project_id: str, template: str, packaging, duration: float, *, features: dict | None, safe_area: str = 'xiaohongshu', capture=None, clock=None, scenes=None, word_timing=None) -> OverlayJob:
+def prepare_overlay(project_id: str, template: str, packaging, duration: float, *, features: dict | None, safe_area: str = 'xiaohongshu', capture=None, clock=None, scenes=None, word_timing=None, smart_headline_top=None) -> OverlayJob:
     """Capture the overlay, or return a classic result. This does not raise.
 
     ``capture(frame_count, fps)`` is the test seam. Without it, Playwright runs
@@ -601,6 +601,14 @@ def prepare_overlay(project_id: str, template: str, packaging, duration: float, 
         packaging,
         template,
     )
+    # V8: Intelligent headline positioning
+    if template == "editorial":
+        fill["smart_headline_top"] = (
+            smart_headline_top
+            if smart_headline_top in (220, 520, 820)
+            else 220
+        )
+
     dest = overlay_cache_path(project_id, template, fill, frames=frames)
     _enforce_overlay_cap(dest.parent)
     if _cached_overlay_fits(dest, frames, fps):

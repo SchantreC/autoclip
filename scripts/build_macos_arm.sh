@@ -31,6 +31,19 @@ prepare_optional_runtime_wheels
 verify_backend_deps
 verify_playwright_bundled
 
+# ---- V8 Apple Vision OCR ----
+echo "==> Compiling native Apple Vision OCR (arm64)"
+
+mkdir -p "$RESOURCES_DIR/ocr"
+
+swiftc -O \
+    "$PROJECT_ROOT/scripts/ocr/vision_ocr.swift" \
+    -o "$RESOURCES_DIR/ocr/vision_ocr"
+
+chmod 755 "$RESOURCES_DIR/ocr/vision_ocr"
+
+echo "OK (Apple Vision OCR)"
+
 # ---- ffmpeg ----
 # We bundle STATIC, self-contained ffmpeg + ffprobe (arm64). Do NOT copy the
 # homebrew binary from PATH: it is dynamically linked against ~57 dylibs under
@@ -96,6 +109,7 @@ mkdir -p "$APP_RESOURCES"
 cp -R "$RESOURCES_DIR/python" "$APP_RESOURCES/"
 cp -R "$RESOURCES_DIR/backend" "$APP_RESOURCES/"
 cp -R "$RESOURCES_DIR/ffmpeg" "$APP_RESOURCES/"
+cp -R "$RESOURCES_DIR/ocr" "$APP_RESOURCES/"
 echo "OK"
 
 # ---- ad-hoc re-sign so macOS will let users open it ----

@@ -332,3 +332,10 @@ html, body {
 #hook .kick:empty {
   display: none;
 }
+
+/* V8: Adaptive headline positioning */
+#hook {
+    top: var(--smart-headline-top, 220px);
+    left: 80px;
+    right: 180px;
+}

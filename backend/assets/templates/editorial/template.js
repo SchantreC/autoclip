@@ -194,6 +194,18 @@
   }
 
   function paintStatic() {
+    /* V8: Apply intelligent headline position */
+    const smartTop = Number(data.smart_headline_top);
+
+    const headlineTop = [220, 520, 820].includes(smartTop)
+        ? smartTop
+        : 220;
+
+    document.documentElement.style.setProperty(
+        "--smart-headline-top",
+        `${headlineTop}px`
+    );
+
     var hookLines = lines();
     var html = "";
     for (var i = 0; i < hookLines.length && i < 2; i++) {
